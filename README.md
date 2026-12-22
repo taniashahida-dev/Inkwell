@@ -1,305 +1,178 @@
-# Django Basic App - Step-by-Step Creation Guide
+# Inkwell — Full-Stack Blog Web Application
 
-This guide documents the complete process of creating this Django application from scratch. Follow these steps to build a basic blog application with Django, including models, views, templates, and deployment configuration.
+A modern, responsive full-stack editorial blog application built with **Django REST Framework** (backend) and **React + TypeScript + Vite + Tailwind CSS** (frontend).
 
-## 1. Project Initialization
-
-### 1.1. Create Project Directory and Virtual Environment
-
-First, create a new directory for your project and set up a Python virtual environment to manage dependencies.
-
-```bash
-# Create project directory
-mkdir django-basic
-cd django-basic
-
-# Create virtual environment
-python3 -m venv venv
-
-# Activate virtual environment
-# Linux/macOS:
-source venv/bin/activate
-# Windows:
-# venv\Scripts\activate
-```
-
-### 1.2. Install Dependencies
-
-Install Django and other necessary packages. We use `gunicorn` for the production server and `whitenoise` for serving static files.
-
-```bash
-pip install django gunicorn whitenoise
-```
-
-Generate a `requirements.txt` file to track these dependencies:
-
-```bash
-pip freeze > requirements.txt
-```
-
-### 1.3. Start Django Project
-
-Initialize the Django project. note the `.` at the end to create it in the current directory.
-
-```bash
-django-admin startproject config .
-```
-
-### 1.4. Create Django App
-
-Create a new app named `core` where our blog logic will reside.
-
-```bash
-python manage.py startapp core
-```
-
-## 2. Configuration
-
-### 2.1. Update `settings.py`
-
-Open `config/settings.py` and make the following changes:
-
-1.  **Register the App**: Add `'core'` to `INSTALLED_APPS`.
-2.  **Middleware Service**: Add `'whitenoise.middleware.WhiteNoiseMiddleware'` to `MIDDLEWARE` (place it after `SecurityMiddleware`).
-3.  **Static Files**: Configure `STATIC_ROOT`.
-4.  **Hosts**: Update `ALLOWED_HOSTS`.
-
-```python
-# config/settings.py
-
-ALLOWED_HOSTS = ['*']  # For development/demo purposes
-
-INSTALLED_APPS = [
-    # ... existing apps ...
-    'core', # Add this
-]
-
-MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware', # Add this
-    # ... other middleware ...
-]
-
-# ...
-
-STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles' # Add this
-```
-
-### 2.2. Configure URLs
-
-Include the `core` app's URLs in the main project configuration.
-
-```python
-# config/urls.py
-
-from django.contrib import admin
-from django.urls import path, include
-
-urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', include('core.urls')), # Add this
-]
-```
-
-## 3. Core Logic Implementation
-
-### 3.1. Define the Model
-
-Create the database model for blog posts in `core/models.py`.
-
-```python
-# core/models.py
-from django.db import models
-
-class Post(models.Model):
-    title = models.CharField(max_length=200)
-    content = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return self.title
-```
-
-### 3.2. Create the Form
-
-Create `core/forms.py` to handle post creation.
-
-```python
-# core/forms.py
-from django import forms
-from .models import Post
-
-class PostForm(forms.ModelForm):
-    class Meta:
-        model = Post
-        fields = ['title', 'content']
-        widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-control'}),
-            'content': forms.Textarea(attrs={'class': 'form-control', 'rows': 5}),
-        }
-```
-
-### 3.3. Create Views
-
-Define views to list, view, and create posts in `core/views.py`.
-
-```python
-# core/views.py
-from django.views.generic import ListView, DetailView, CreateView
-from django.urls import reverse_lazy
-from .models import Post
-from .forms import PostForm
-
-class PostListView(ListView):
-    model = Post
-    template_name = 'core/post_list.html'
-    context_object_name = 'posts'
-    ordering = ['-created_at']
-
-class PostDetailView(DetailView):
-    model = Post
-    template_name = 'core/post_detail.html'
-
-class PostCreateView(CreateView):
-    model = Post
-    form_class = PostForm
-    template_name = 'core/post_form.html'
-    success_url = reverse_lazy('post-list')
-```
-
-### 3.4. Define App URLs
-
-Create `core/urls.py` and map the views.
-
-```python
-# core/urls.py
-from django.urls import path
-from .views import PostListView, PostDetailView, PostCreateView
-
-urlpatterns = [
-    path('', PostListView.as_view(), name='post-list'),
-    path('post/<int:pk>/', PostDetailView.as_view(), name='post-detail'),
-    path('post/new/', PostCreateView.as_view(), name='post-create'),
-]
-```
-
-### 3.5. Register in Admin
-
-Register the model in `core/admin.py` so it appears in the admin panel.
-
-```python
-# core/admin.py
-from django.contrib import admin
-from .models import Post
-
-@admin.register(Post)
-class PostAdmin(admin.ModelAdmin):
-    list_display = ('title', 'created_at')
-```
-
-## 4. Templates
-
-Create the `core/templates/core/` directory and add the following HTML files.
-
-**`base.html`** (Main layout with Bootstrap):
-```html
-<!DOCTYPE html>
-<html>
-<head>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <title>Django Basic</title>
-</head>
-<body>
-    <!-- Navbar and Content Block -->
-    <div class="container mt-4">
-        {% block content %}{% endblock %}
-    </div>
-</body>
-</html>
-```
-
-**`post_list.html`**:
-```html
-{% extends 'core/base.html' %}
-{% block content %}
-    <h1>Blog Posts</h1>
-    {% for post in posts %}
-        <div class="card mb-3">
-            <div class="card-body">
-                <h2><a href="{% url 'post-detail' post.pk %}">{{ post.title }}</a></h2>
-                <p>{{ post.content|truncatewords:30 }}</p>
-            </div>
-        </div>
-    {% endfor %}
-{% endblock %}
-```
-
-*(Create `post_detail.html` and `post_form.html` similarly)*
-
-## 5. Final Setup
-
-### 5.1. Database Migration
-
-Create the database tables based on your models.
-
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-### 5.2. Create Admin User
-
-Create a superuser to access the admin site.
-
-```bash
-python manage.py createsuperuser
-```
-
-### 5.3. Run Server
-
-**Development Server:**
-Start the Django development server for local testing.
-
-```bash
-python manage.py runserver
-```
-
-**Production Server (Gunicorn):**
-To run the application using Gunicorn (as you would in production):
-
-```bash
-gunicorn config.wsgi:application --bind 0.0.0.0:8000
-```
-
-Visit `http://127.0.0.1:8000/` to see your app!
-
+Inkwell uses a clean, flat editorial design system with **zero gradients**, warm paper surfaces, crisp hairline borders, and balanced serif/sans-serif typography across desktop, tablet, and mobile screens.
 
 ---
 
-## Full-Stack REST API & React Frontend (Inkwell)
+## Live Demo
 
-The project now includes a complete Django REST Framework API with JWT authentication and a modern, responsive React.js frontend (`frontend/`).
+- **Frontend (Vercel):** [https://inkwell-ruby-gamma.vercel.app](https://inkwell-ruby-gamma.vercel.app)
+- **Backend API (Render):** [https://inkwell-q4nk.onrender.com/api](https://inkwell-q4nk.onrender.com/api)
+- **API Health Check:** [https://inkwell-q4nk.onrender.com/api/health/](https://inkwell-q4nk.onrender.com/api/health/)
+- **Repository:** [https://github.com/taniashahida-dev/InkWell](https://github.com/taniashahida-dev/InkWell)
 
-### Run the Backend (Django API)
+### Demo Account
+
+Use these credentials to test creating, editing, and deleting posts (or click **Use Demo** on the Sign In page):
+
+| Field | Value |
+|-------|-------|
+| **Username** | `demo` |
+| **Password** | `DemoPass123!` |
+
+> **Note:** The backend runs on Render's free tier, so the first request after inactivity may take 30–50 seconds to wake up.
+
+---
+
+## Features
+
+- **Complete CRUD for Blog Posts:** Create, read, update, and delete articles with clean validation and instant feedback.
+- **JWT Authentication & Authorization:**
+  - Register, sign in (with username or email), and sign out with token blacklisting.
+  - Automatic silent single-flight JWT access token refresh on `401 Unauthorized`.
+  - Object-level permissions: anyone can read posts, authenticated users can publish, and only the post author or staff can edit/delete.
+- **Discovery & Reading Experience:**
+  - Debounced live search across title, content, category, and author.
+  - Category filter pills with live post counts.
+  - Sorting (`Newest first`, `Oldest first`, `Recently updated`, `Title A–Z`) and pagination.
+  - Server-computed article excerpts, word counts, and estimated reading times.
+  - Copy article link button with toast notifications.
+- **Distraction-Free Post Editor:**
+  - Unified Create/Edit workflow with **Write** and **Preview** tabs.
+  - Title character counter, live word count, reading time estimate, and quick-pick category chips.
+  - Client-side and Django DRF field-level error display.
+- **Author Workspace (`/my-posts`):**
+  - Manage personal published articles with summary stats (total posts, total words, topics covered) and quick View/Edit/Delete actions.
+- **Responsive Flat UI/UX:**
+  - Solid flat color palette (`#FAF9F6` canvas, `#FFFFFF` cards, `#18181B` ink, `#14532D` forest green accent, `#B91C1C` danger).
+  - 1-column mobile, 2-column tablet, and 3-column desktop grids with a featured latest post card.
+  - Loading skeletons, accessible delete confirmation modal, empty states, error/retry banners, and mobile drawer navigation.
+- **Legacy Django Templates Preserved:** The original Django HTML views and `/admin/` panel remain intact alongside `/api/`.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|-------|--------------|
+| **Backend** | Python 3.14, Django 6.0.2, Django REST Framework, SimpleJWT (with refresh rotation & blacklist), `django-cors-headers`, WhiteNoise, Gunicorn, SQLite |
+| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Lucide React |
+| **Typography** | Newsreader (editorial headings) & Inter (UI and body) |
+| **Deployment** | Vercel (Frontend), Render (Backend) |
+
+---
+
+## Project Structure
+
+```text
+InkWell/
+├── config/                     # Django project configuration
+│   ├── settings.py             # Env-driven Django, DRF, JWT & CORS settings
+│   ├── urls.py                 # Admin, /api/, and core template routes
+│   ├── asgi.py
+│   └── wsgi.py
+├── core/                       # Django blog app
+│   ├── management/commands/
+│   │   └── seed_blog.py        # Idempotent sample authors & posts seeder
+│   ├── migrations/             # Database migrations
+│   ├── templates/core/         # Original Django HTML templates
+│   ├── admin.py                # Django admin registration
+│   ├── api_urls.py             # REST API route definitions
+│   ├── api_views.py            # API views, filtering, pagination & auth
+│   ├── forms.py                # Django ModelForm
+│   ├── models.py               # Post model (title, content, category, author, timestamps)
+│   ├── permissions.py          # IsAuthorOrStaffOrReadOnly permission
+│   ├── serializers.py          # DRF serializers & validation
+│   ├── tests.py                # Automated API test suite (8 tests)
+│   ├── urls.py                 # Template URL routes
+│   └── views.py                # Template class-based views
+├── frontend/                   # React + Vite + TypeScript frontend
+│   ├── src/
+│   │   ├── api/client.ts       # Fetch API client with auto JWT refresh
+│   │   ├── components/         # Navbar, Footer, PostCard, Modal, Pagination, etc.
+│   │   ├── context/            # AuthContext & ToastContext
+│   │   ├── pages/              # Home, PostDetail, PostEditor, MyPosts, Login, Register, 404
+│   │   ├── types/blog.ts       # TypeScript interfaces
+│   │   ├── utils/format.ts     # Dates, avatars, category colors, word counts
+│   │   ├── App.tsx             # Route definitions
+│   │   ├── index.css           # Tailwind v4 theme & flat palette tokens
+│   │   └── main.tsx            # Entry point
+│   ├── .env.example            # Frontend env template
+│   ├── index.html
+│   ├── package.json
+│   ├── vercel.json             # SPA rewrite config for Vercel
+│   └── vite.config.ts          # Dev server proxy (/api -> localhost:8000)
+├── manage.py
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## REST API Endpoints
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/api/health/` | Public | Health check endpoint |
+| `GET` | `/api/posts/` | Public | List posts (`?search=`, `?category=`, `?ordering=`, `?mine=true`, `?page=`, `?page_size=`) |
+| `POST` | `/api/posts/` | Bearer JWT | Create a new blog post |
+| `GET` | `/api/posts/<id>/` | Public | Retrieve single post details |
+| `PUT` / `PATCH` | `/api/posts/<id>/` | Owner / Staff | Update a blog post |
+| `DELETE` | `/api/posts/<id>/` | Owner / Staff | Delete a blog post |
+| `GET` | `/api/categories/` | Public | List distinct categories with post counts |
+| `POST` | `/api/auth/register/` | Public | Register user & return JWT tokens |
+| `POST` | `/api/auth/login/` | Public | Sign in (username or email) & return JWT tokens |
+| `POST` | `/api/auth/refresh/` | Public | Rotate refresh token & issue new access token |
+| `POST` | `/api/auth/logout/` | Public | Blacklist refresh token & sign out |
+| `GET` | `/api/auth/me/` | Bearer JWT | Retrieve current user profile |
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+
+- **Python 3.12+** (tested on Python 3.14)
+- **Node.js 20+** and **npm**
+
+### 1. Clone the Repository
 
 ```bash
-# Using the existing virtual environment
-.venv\Scripts\activate      # Windows
-# source .venv/bin/activate # macOS/Linux
+git clone https://github.com/taniashahida-dev/InkWell.git
+cd InkWell
+```
 
+### 2. Run the Django Backend
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed_blog   # Optional: seeds 6 sample posts & demo user
+python manage.py seed_blog
 python manage.py runserver 8000
 ```
 
-Demo author credentials (created by `seed_blog`):
-- **Username:** `demo`
-- **Password:** `DemoPass123!`
+**macOS / Linux:**
 
-### Run the Frontend (React + Vite)
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_blog
+python manage.py runserver 8000
+```
+
+The backend API runs at `http://127.0.0.1:8000/api/`.
+
+### 3. Run the React Frontend
+
+Open a second terminal:
 
 ```bash
 cd frontend
@@ -309,19 +182,74 @@ npm run dev
 
 Visit `http://localhost:5173`. Vite automatically proxies `/api/*` requests to `http://127.0.0.1:8000`.
 
-### REST API Endpoints
+---
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/api/health/` | Public | API health check |
-| `GET` | `/api/posts/` | Public | List posts (`?search=`, `?category=`, `?ordering=`, `?mine=true`, `?page=`) |
-| `POST` | `/api/posts/` | Bearer JWT | Create a new blog post |
-| `GET` | `/api/posts/<id>/` | Public | Get single post details |
-| `PUT/PATCH` | `/api/posts/<id>/` | Owner / Staff | Update a blog post |
-| `DELETE` | `/api/posts/<id>/` | Owner / Staff | Delete a blog post |
-| `GET` | `/api/categories/` | Public | Distinct categories with post counts |
-| `POST` | `/api/auth/register/` | Public | Register user & return JWT tokens |
-| `POST` | `/api/auth/login/` | Public | Sign in (username or email) & return JWT tokens |
-| `POST` | `/api/auth/refresh/` | Public | Refresh JWT access token |
-| `POST` | `/api/auth/logout/` | Public | Blacklist refresh token & sign out |
-| `GET` | `/api/auth/me/` | Bearer JWT | Get current authenticated user profile |
+## Environment Variables
+
+### Backend (Django / Render)
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DJANGO_SECRET_KEY` | Secret key for Django signing | Dev insecure key (override in production) |
+| `DJANGO_DEBUG` | Enable debug mode (`True` / `False`) | `True` |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hosts | `*` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000` |
+
+### Frontend (Vite / Vercel)
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `VITE_API_BASE_URL` | Base URL for the deployed Django API (set as **Config**, not Secret, in Vercel) | `https://inkwell-q4nk.onrender.com/api` |
+
+---
+
+## Testing & Production Build
+
+### Backend Tests
+
+```bash
+python manage.py check
+python manage.py test core
+```
+
+The test suite covers health checks, public reading, search/category filtering, authentication guards, full CRUD with ownership enforcement, `mine=true` filtering, validation errors, and the complete register/login/me/refresh/logout flow.
+
+### Frontend Build
+
+```bash
+cd frontend
+npm run build
+```
+
+---
+
+## Deployment Overview
+
+### Backend on Render
+
+- **Build Command:**
+  ```bash
+  pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_blog
+  ```
+- **Start Command:**
+  ```bash
+  gunicorn config.wsgi:application
+  ```
+- **Environment Variables:** Set `DJANGO_DEBUG=False`, a strong `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS=.onrender.com`, and `CORS_ALLOWED_ORIGINS=https://<your-app>.vercel.app`.
+
+### Frontend on Vercel
+
+- **Framework Preset:** `Vite`
+- **Root Directory:** `frontend`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **SPA Routing:** Handled by `frontend/vercel.json`.
+- **Environment Variable:** Add `VITE_API_BASE_URL` (type: **Config**) pointing to `https://<your-render-service>.onrender.com/api`, then redeploy.
+
+> **Database Note:** SQLite is ideal for local development and demos, but on ephemeral free hosting tiers data can reset on redeploy. For permanent production storage, connect a managed PostgreSQL database (such as Render PostgreSQL or Neon).
+
+---
+
+## License
+
+This project is open source and available for learning and portfolio use.
