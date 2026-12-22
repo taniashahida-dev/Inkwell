@@ -52,6 +52,27 @@ class PostPagination(PageNumberPagination):
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
+def api_root(request):
+    return Response({
+        'service': 'Inkwell Blog API',
+        'status': 'ok',
+        'endpoints': {
+            'health': '/api/health/',
+            'posts': '/api/posts/',
+            'categories': '/api/categories/',
+            'auth': {
+                'register': '/api/auth/register/',
+                'login': '/api/auth/login/',
+                'refresh': '/api/auth/refresh/',
+                'logout': '/api/auth/logout/',
+                'me': '/api/auth/me/',
+            },
+        },
+    })
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
 def health_check(request):
     return Response({'status': 'ok', 'service': 'django-blog-api'})
 

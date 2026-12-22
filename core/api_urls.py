@@ -9,10 +9,12 @@ from .api_views import (
     PostDetailAPIView,
     PostListCreateAPIView,
     RegisterAPIView,
+    api_root,
     health_check,
 )
 
 urlpatterns = [
+    path('', api_root, name='api-root'),
     path('health/', health_check, name='api-health'),
     path('posts/', PostListCreateAPIView.as_view(), name='api-post-list-create'),
     path('posts/<int:pk>/', PostDetailAPIView.as_view(), name='api-post-detail'),

@@ -9,7 +9,7 @@ Inkwell uses a clean, flat editorial design system with **zero gradients**, warm
 ## Live Demo
 
 - **Frontend (Vercel):** [https://inkwell-ruby-gamma.vercel.app](https://inkwell-ruby-gamma.vercel.app)
-- **Backend API (Render):** [https://inkwell-q4nk.onrender.com/api](https://inkwell-q4nk.onrender.com/api)
+- **Backend API (Render):** [https://inkwell-q4nk.onrender.com/api/](https://inkwell-q4nk.onrender.com/api/)
 - **API Health Check:** [https://inkwell-q4nk.onrender.com/api/health/](https://inkwell-q4nk.onrender.com/api/health/)
 - **Repository:** [https://github.com/taniashahida-dev/InkWell](https://github.com/taniashahida-dev/InkWell)
 
