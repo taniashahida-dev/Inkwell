@@ -274,3 +274,54 @@ gunicorn config.wsgi:application --bind 0.0.0.0:8000
 ```
 
 Visit `http://127.0.0.1:8000/` to see your app!
+
+
+---
+
+## Full-Stack REST API & React Frontend (Inkwell)
+
+The project now includes a complete Django REST Framework API with JWT authentication and a modern, responsive React.js frontend (`frontend/`).
+
+### Run the Backend (Django API)
+
+```bash
+# Using the existing virtual environment
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate # macOS/Linux
+
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_blog   # Optional: seeds 6 sample posts & demo user
+python manage.py runserver 8000
+```
+
+Demo author credentials (created by `seed_blog`):
+- **Username:** `demo`
+- **Password:** `DemoPass123!`
+
+### Run the Frontend (React + Vite)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Visit `http://localhost:5173`. Vite automatically proxies `/api/*` requests to `http://127.0.0.1:8000`.
+
+### REST API Endpoints
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/api/health/` | Public | API health check |
+| `GET` | `/api/posts/` | Public | List posts (`?search=`, `?category=`, `?ordering=`, `?mine=true`, `?page=`) |
+| `POST` | `/api/posts/` | Bearer JWT | Create a new blog post |
+| `GET` | `/api/posts/<id>/` | Public | Get single post details |
+| `PUT/PATCH` | `/api/posts/<id>/` | Owner / Staff | Update a blog post |
+| `DELETE` | `/api/posts/<id>/` | Owner / Staff | Delete a blog post |
+| `GET` | `/api/categories/` | Public | Distinct categories with post counts |
+| `POST` | `/api/auth/register/` | Public | Register user & return JWT tokens |
+| `POST` | `/api/auth/login/` | Public | Sign in (username or email) & return JWT tokens |
+| `POST` | `/api/auth/refresh/` | Public | Refresh JWT access token |
+| `POST` | `/api/auth/logout/` | Public | Blacklist refresh token & sign out |
+| `GET` | `/api/auth/me/` | Bearer JWT | Get current authenticated user profile |

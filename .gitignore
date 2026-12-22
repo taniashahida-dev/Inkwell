@@ -24,3 +24,9 @@ staticfiles/
 # IDEs
 .vscode/
 .idea/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
